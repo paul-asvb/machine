@@ -73,7 +73,7 @@ end
 
 -- Set programs that you use
 local terminal = "alacritty"
-local fileManager = "thunar"
+local fileManager = "arke"
 local menu = "hyprlauncher"
 
 -------------------
