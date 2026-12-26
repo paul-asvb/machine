@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Browser Picker
+Comment=Choose which browser opens a link
+Exec=@CONFIG@/hypr/scripts/browser-picker.sh %u
+Icon=web-browser
+Terminal=false
+NoDisplay=true
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;

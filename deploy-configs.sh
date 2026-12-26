@@ -58,14 +58,25 @@ pick_monitor() {
 configure_monitors() {
   local machine_file="$CONFIG/hypr/machines/local.lua"
 
-  if [ -f "$machine_file" ]; then
-    rm -f "$machine_file"
-    echo "removed existing $machine_file"
-  fi
-
   if [ ! -t 0 ]; then
     echo "not running interactively, skipping monitor setup (create $machine_file by hand, see hyprland.lua)" >&2
     return
+  fi
+
+  if [ -f "$machine_file" ]; then
+    local change_answer
+    echo "Current monitor settings ($machine_file):"
+    sed -n '/^\t/p' "$machine_file"
+    read -rp "Change the monitor settings? [y/N] " change_answer
+    case "$change_answer" in
+      [Yy]*) ;;
+      *)
+        echo "keeping existing monitor settings"
+        return
+        ;;
+    esac
+    rm -f "$machine_file"
+    echo "removed existing $machine_file"
   fi
 
   local detected_monitors=()
@@ -144,6 +155,21 @@ copy_file ".zshrc" "$CONFIG/zsh/.zshrc"
 copy_file "alacritty.toml" "$CONFIG/alacritty/alacritty.toml"
 copy_dir hypr
 copy_dir waybar
+
+# Browser picker: make it the default handler for links so every opened URL
+# asks (via rofi) which browser to use. See hypr/scripts/browser-picker.sh.
+chmod +x "$CONFIG/hypr/scripts/"*.sh
+# Exec= needs an absolute path without quoting: xdg-open's generic mode (no DE)
+# can't parse quoted args or expand $HOME, so substitute the path here.
+picker_desktop="${XDG_DATA_HOME:-$HOME/.local/share}/applications/browser-picker.desktop"
+mkdir -p "$(dirname "$picker_desktop")"
+sed "s|@CONFIG@|$CONFIG|g" "$REPO_DIR/applications/browser-picker.desktop" >"$picker_desktop"
+echo "installed applications/browser-picker.desktop -> $picker_desktop"
+if command -v xdg-mime >/dev/null 2>&1; then
+  xdg-mime default browser-picker.desktop x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml
+  xdg-settings set default-web-browser browser-picker.desktop 2>/dev/null || true
+  echo "set browser-picker as default browser"
+fi
 
 if command -v hyprctl >/dev/null 2>&1 && hyprctl monitors >/dev/null 2>&1; then
   # Apply the freshly copied config (monitor layout, scale, etc.).  hyprctl reload
